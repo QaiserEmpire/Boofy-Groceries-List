@@ -1,9 +1,8 @@
-const CACHE_NAME = 'boofy-fam-pwa-v5';
+const CACHE_NAME = 'boofy-fam-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  'https://googleapis.com'
+  './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -24,8 +23,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Jangan cache panggilan API Google Apps Script
-  if (event.request.url.includes('google.com')) {
+  if (event.request.url.includes('google.com') || event.request.url.includes('googleusercontent.com')) {
     return;
   }
 
