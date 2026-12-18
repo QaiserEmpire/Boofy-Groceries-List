@@ -2,414 +2,382 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Senarai Dapur (Bajet RM300)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bakul Dapur Comel 🍓</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#059669">
+  <meta name="theme-color" content="#ffb7b2">
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
-      --primary: #059669;
-      --primary-dark: #047857;
-      --danger: #dc2626;
-      --bg: #f3f4f6;
+      --bg: #fff5f7;
       --card: #ffffff;
-      --text: #1f2937;
+      --primary: #ff8fa3;
+      --accent: #a2d2ff;
+      --text: #594a4e;
+      --done: #d8f3dc;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
-    
-    header { background: var(--primary); color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
-    .header-top { display: flex; justify-content: space-between; align-items: center; }
-    h1 { margin: 0; font-size: 1.15rem; }
-    .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; background: rgba(255,255,255,0.2); }
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 15px 15px 140px 15px;
+    }
+    header { text-align: center; padding: 8px 0; }
+    h1 { margin: 0; font-size: 1.5rem; color: #ff4d6d; }
+    .status-bar {
+      font-size: 0.78rem;
+      background: #ffe5ec;
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-top: 5px;
+    }
+    .budget-card {
+      background: linear-gradient(135deg, #ff8fa3, #ffb3c1);
+      color: white;
+      padding: 15px 18px;
+      border-radius: 22px;
+      margin: 12px 0;
+      box-shadow: 0 5px 15px rgba(255, 143, 163, 0.3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .budget-card.over {
+      background: linear-gradient(135deg, #e63946, #ff758f);
+    }
+    .budget-amount { font-size: 1.5rem; font-weight: 700; }
+    .btn-edit-budget {
+      background: rgba(255, 255, 255, 0.25);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      border: none;
+      border-radius: 15px;
+      padding: 9px 13px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    button:active { transform: scale(0.95); }
+    .btn-reset { background: #ffccd5; color: #c9184a; }
+    .btn-sync { background: var(--accent); color: #003566; }
+    .btn-add { background: var(--primary); color: white; width: 100%; margin-top: 8px; }
+    .calc-toggle { background: #ffd166; color: #594a4e; }
 
-    /* Kad Bajet Sticky */
-    .budget-card { background: var(--card); margin: 10px 12px; padding: 14px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .budget-row { display: flex; justify-content: space-between; align-items: baseline; }
-    .budget-total { font-size: 1.45rem; font-weight: 800; color: var(--primary); }
-    .progress-bg { background: #e5e7eb; height: 10px; border-radius: 5px; overflow: hidden; margin: 8px 0; }
-    .progress-fill { height: 100%; background: var(--primary); transition: width 0.25s, background 0.25s; }
-    .over-budget { color: var(--danger) !important; }
-    .over-budget-bg { background: var(--danger) !important; }
-
-    /* Tab Navigasi 2 Fasa */
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 12px 10px; background: #e5e7eb; padding: 4px; border-radius: 10px; }
-    .tab-btn { background: transparent; color: #4b5563; border: none; padding: 10px 6px; font-weight: 600; font-size: 0.85rem; border-radius: 8px; cursor: pointer; }
-    .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
-
-    /* Bar Sync */
-    .sync-bar { display: flex; gap: 6px; margin: 0 12px 10px; }
-    .sync-bar button { flex: 1; font-size: 0.8rem; padding: 8px 4px; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .btn-outline { background: white; border: 1px solid var(--primary); color: var(--primary); }
-    .btn-secondary { background: #4b5563; color: white; border: none; }
-    .btn-reset { background: #fef2f2; border: 1px solid #fecaca; color: var(--danger); }
-
-    /* Borang Tambah ke Senarai Induk */
-    .add-box { background: var(--card); margin: 0 12px 12px; padding: 12px; border-radius: 12px; display: flex; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .add-box input { flex: 2; padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.9rem; }
-    .add-box select { flex: 1; padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.85rem; }
-    .add-box button { background: var(--primary); color: white; border: none; padding: 0 14px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-
-    /* Kad Item */
-    .list-container { margin: 0 12px; display: flex; flex-direction: column; gap: 8px; }
-    .item-card { background: var(--card); padding: 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .item-card.in-cart { background: #f0fdf4; border: 1px solid #bbf7d0; }
-    .item-left { display: flex; align-items: center; gap: 10px; flex: 1; }
-    .item-left input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); cursor: pointer; }
-    .item-name { font-weight: 600; font-size: 0.95rem; }
-    .item-cat { font-size: 0.75rem; color: #6b7280; }
-
-    /* Kawalan Harga & Kuantiti di Pasar Raya */
-    .market-controls { display: flex; align-items: center; gap: 6px; }
-    .qty-box { display: flex; align-items: center; background: #f3f4f6; border-radius: 6px; padding: 2px; }
-    .qty-box button { border: none; background: white; width: 24px; height: 24px; border-radius: 4px; font-weight: bold; cursor: pointer; }
-    .qty-box span { padding: 0 6px; font-size: 0.85rem; font-weight: 600; }
-    .price-input-wrap { display: flex; align-items: center; border: 1.5px solid #9ca3af; border-radius: 8px; padding: 4px 8px; background: white; width: 95px; }
-    .price-input-wrap:focus-within { border-color: var(--primary); }
-    .price-input-wrap span { font-size: 0.8rem; color: #6b7280; margin-right: 3px; font-weight: 600; }
-    .price-input-wrap input { width: 100%; border: none; outline: none; font-size: 0.95rem; font-weight: 700; text-align: right; }
-
-    .del-btn { background: transparent; border: none; color: #9ca3af; font-size: 1rem; cursor: pointer; padding: 4px; }
-    .empty-msg { text-align: center; color: #6b7280; padding: 30px 16px; font-size: 0.9rem; }
-
-    /* Modal Tetapan */
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .modal-content { background: white; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; display: grid; gap: 10px; }
-    .modal-content input { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; width: 100%; }
+    .add-box, .calc-box {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(255, 143, 163, 0.15);
+      margin-bottom: 12px;
+    }
+    input, select {
+      font-family: 'Quicksand', sans-serif;
+      padding: 9px 12px;
+      border: 2px solid #ffe5ec;
+      border-radius: 12px;
+      width: calc(100% - 28px);
+      margin-bottom: 8px;
+      outline: none;
+      font-size: 1rem;
+    }
+    .item-card {
+      background: var(--card);
+      padding: 12px 15px;
+      border-radius: 18px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.04);
+      border-left: 6px solid var(--primary);
+    }
+    .item-card.bought {
+      background: var(--done);
+      border-left-color: #52b788;
+    }
+    .item-card.bought .item-name {
+      text-decoration: line-through;
+      color: #6c757d;
+    }
+    .price-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #fff0f3;
+      padding: 4px 8px;
+      border-radius: 12px;
+    }
+    .item-card.bought .price-wrapper { background: #ffffff; }
+    .price-input {
+      width: 65px;
+      text-align: right;
+      margin: 0;
+      padding: 4px;
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      color: #ff4d6d;
+    }
+    .bottom-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: white;
+      padding: 14px 20px;
+      border-top-left-radius: 25px;
+      border-top-right-radius: 25px;
+      box-shadow: 0 -4px 15px rgba(0,0,0,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .total-text { font-size: 1.3rem; font-weight: 700; color: #ff4d6d; }
+    #mini-calc { display: none; }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .calc-grid button { background: #fff0f3; color: var(--text); padding: 12px; font-size: 1.1rem; }
   </style>
 </head>
 <body>
 
-<header>
-  <div class="header-top">
-    <h1>🛒 Senarai Dapur</h1>
+  <header>
+    <h1>🍓 Bakul Dapur Comel</h1>
+    <div class="status-bar" id="net-status">🟢 Online & Sedia</div>
+  </header>
+
+  <div class="budget-card" id="budget-card">
     <div>
-      <span id="netStatus" class="badge">🟢 Online</span>
-      <button onclick="openSettings()" style="padding:4px 8px; font-size:0.85rem; background:rgba(0,0,0,0.2); border:none; border-radius:6px; color:white; cursor:pointer;">⚙️</button>
+      <div style="font-size:0.8rem; opacity:0.9;">Baki Bajet Bulan Ini:</div>
+      <div class="budget-amount">RM <span id="baki-bajet">500.00</span></div>
+      <div style="font-size:0.75rem; margin-top:2px;">Bajet Asal: RM <span id="bajet-asal">500.00</span></div>
+    </div>
+    <button class="btn-edit-budget" onclick="ubahBajet()">✏️ Ubah Bajet</button>
+  </div>
+
+  <div class="controls">
+    <button class="btn-sync" onclick="syncData()">🔄 Sync</button>
+    <button class="btn-reset" onclick="resetBulanan()">✨ Reset Bulan Baru</button>
+    <button class="calc-toggle" onclick="toggleCalc()">🧮 Kalkulator</button>
+  </div>
+
+  <div class="calc-box" id="mini-calc">
+    <input type="text" id="calc-display" readonly placeholder="0" style="text-align:right; font-weight:bold;">
+    <div class="calc-grid">
+      <button onclick="calcIn('7')">7</button><button onclick="calcIn('8')">8</button><button onclick="calcIn('9')">9</button><button onclick="calcIn('/')">÷</button>
+      <button onclick="calcIn('4')">4</button><button onclick="calcIn('5')">5</button><button onclick="calcIn('6')">6</button><button onclick="calcIn('*')">×</button>
+      <button onclick="calcIn('1')">1</button><button onclick="calcIn('2')">2</button><button onclick="calcIn('3')">3</button><button onclick="calcIn('-')">-</button>
+      <button onclick="calcClear()">C</button><button onclick="calcIn('0')">0</button><button onclick="calcEval()">=</button><button onclick="calcIn('+')">+</button>
     </div>
   </div>
-</header>
 
-<!-- Kad Bajet RM300 -->
-<div class="budget-card">
-  <div class="budget-row">
-    <span style="font-size:0.9rem; color:#4b5563;">Jumlah Harga Diisi:</span>
-    <span id="totalText" class="budget-total">RM 0.00</span>
-  </div>
-  <div class="progress-bg">
-    <div id="progressBar" class="progress-fill" style="width: 0%;"></div>
-  </div>
-  <div class="budget-row" style="font-size: 0.82rem; color: #4b5563;">
-    <span id="countText">Dipilih: 0 barang</span>
-    <span id="balanceText">Baki: RM 300.00</span>
-  </div>
-</div>
+  <details class="add-box">
+    <summary style="font-weight:700; cursor:pointer;">➕ Tambah Barang ke Senarai Tetap</summary>
+    <div style="margin-top:10px;">
+      <select id="new-kat">
+        <option value="Basah 🐟">Barang Basah 🐟</option>
+        <option value="Kering 🌾">Barang Kering 🌾</option>
+        <option value="Sayur & Buah 🥦">Sayur & Buah 🥦</option>
+        <option value="Penjagaan Diri 🧴">Penjagaan Diri 🧴</option>
+        <option value="Lain-lain 🧁">Lain-lain 🧁</option>
+      </select>
+      <input type="text" id="new-nama" placeholder="Nama barang (cth: Beras 10kg)">
+      <button class="btn-add" onclick="tambahBarang()">Simpan Barang</button>
+    </div>
+  </details>
 
-<!-- Butang Sync & Reset -->
-<div class="sync-bar">
-  <button class="btn-outline" onclick="pullFromSheet()">⬇️ Tarik Sheet</button>
-  <button class="btn-secondary" onclick="pushToSheet()">⬆️ Simpan Sheet</button>
-  <button class="btn-reset" onclick="resetMonth()">🔄 Reset Bulan</button>
-</div>
+  <div id="senarai-container">Memuatkan senarai comel anda... 🐰</div>
 
-<!-- Tab 2 Fasa -->
-<div class="tabs">
-  <button id="tabHome" class="tab-btn active" onclick="switchTab('home')">1. Pilih di Rumah</button>
-  <button id="tabMarket" class="tab-btn" onclick="switchTab('market')">2. Di Pasar Raya (<span id="badgeCount">0</span>)</button>
-</div>
-
-<!-- Bahagian Tambah Barang ke Senarai Induk (Hanya muncul di Tab 1) -->
-<div id="addMasterSection" class="add-box">
-  <input type="text" id="newItemName" placeholder="Tambah barang tetap baru...">
-  <select id="newItemCat">
-    <option value="Barang Kering">Kering</option>
-    <option value="Bahan Basah">Basah</option>
-    <option value="Keperluan Rumah">Rumah</option>
-  </select>
-  <button onclick="addMasterItem()">+</button>
-</div>
-
-<!-- Senarai Paparan -->
-<div id="listContainer" class="list-container"></div>
-
-<!-- Modal Tetapan -->
-<div id="settingsModal" class="modal">
-  <div class="modal-content">
-    <h3 style="margin:0;">Tetapan Bajet & Sync</h3>
-    <label style="font-size:0.85rem;">Had Bajet Bulanan (RM):</label>
-    <input type="number" id="budgetInput" value="300">
-    <label style="font-size:0.85rem;">Google Apps Script Web App URL:</label>
-    <input type="url" id="scriptUrlInput" placeholder="https://google.com...">
-    <div style="display:flex; gap:8px; margin-top:6px;">
-      <button onclick="saveSettings()" style="flex:1; background:var(--primary); color:white; border:none; padding:10px; border-radius:8px; font-weight:bold;">Simpan</button>
-      <button onclick="closeSettings()" style="flex:1; background:#6b7280; color:white; border:none; padding:10px; border-radius:8px;">Tutup</button>
+  <div class="bottom-bar">
+    <div>
+      <div style="font-size:0.8rem; color:#888;">Jumlah Dalam Bakul:</div>
+      <div class="total-text">RM <span id="jumlah-besar">0.00</span></div>
+    </div>
+    <div style="text-align:right; font-size:0.9rem; font-weight:700; color:#52b788;">
+      <span id="bil-selesai">0</span> / <span id="bil-semua">0</span> barang
     </div>
   </div>
-</div>
 
-<script>
-  // Daftar Service Worker untuk Offline
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
+  <script>
+    const API_URL = "PASTE_URL_APPS_SCRIPT_ANDA_DI_SINI";
+    let senaraiBarang = JSON.parse(localStorage.getItem('groceryData')) || [];
+    let bajetBulanan = parseFloat(localStorage.getItem('groceryBudget')) || 500;
 
-  // Pantau status internet
-  function updateOnlineStatus() {
-    document.getElementById('netStatus').textContent = navigator.onLine ? '🟢 Online' : '🟠 Offline';
-  }
-  window.addEventListener('online', updateOnlineStatus);
-  window.addEventListener('offline', updateOnlineStatus);
-  updateOnlineStatus();
-
-  // Data Lalai (Jika baru pertama kali buka & belum tarik dari Sheet)
-  const defaultMaster = [
-    { barang: 'Beras 10kg', kategori: 'Barang Kering', nakBeli: false, kuantiti: 1, harga: 0, masukTroli: false },
-    { barang: 'Minyak Masak 5kg', kategori: 'Barang Kering', nakBeli: false, kuantiti: 1, harga: 0, masukTroli: false },
-    { barang: 'Telur Gred A (30 biji)', kategori: 'Bahan Basah', nakBeli: false, kuantiti: 1, harga: 0, masukTroli: false },
-    { barang: 'Ayam Segar', kategori: 'Bahan Basah', nakBeli: false, kuantiti: 1, harga: 0, masukTroli: false },
-    { barang: 'Bawang Merah & Putih', kategori: 'Bahan Basah', nakBeli: false, kuantiti: 1, harga: 0, masukTroli: false },
-    { barang: 'Gula Pasir 1kg', kategori: 'Barang Kering', nakBeli: false, kuantiti: 1, harga: 0, masukTroli: false },
-    { barang: 'Sabun Basuh Baju', kategori: 'Keperluan Rumah', nakBeli: false, kuantiti: 1, harga: 0, masukTroli: false }
-  ];
-
-  let items = JSON.parse(localStorage.getItem('grocery_master_v2')) || defaultMaster;
-  let budgetLimit = parseFloat(localStorage.getItem('grocery_budget')) || 300;
-  let scriptUrl = localStorage.getItem('grocery_script_url') || '';
-  let currentTab = 'home';
-
-  function saveLocal(shouldRender = true) {
-    localStorage.setItem('grocery_master_v2', JSON.stringify(items));
-    if (shouldRender) render();
-    else updateSummary();
-  }
-
-  function switchTab(tab) {
-    currentTab = tab;
-    document.getElementById('tabHome').classList.toggle('active', tab === 'home');
-    document.getElementById('tabMarket').classList.toggle('active', tab === 'market');
-    document.getElementById('addMasterSection').style.display = tab === 'home' ? 'flex' : 'none';
-    render();
-  }
-
-  // Fasa 1: Tambah barang tetap baru
-  function addMasterItem() {
-    const nameInput = document.getElementById('newItemName');
-    const name = nameInput.value.trim();
-    const cat = document.getElementById('newItemCat').value;
-    if (!name) return;
-
-    items.unshift({
-      barang: name,
-      kategori: cat,
-      nakBeli: true,
-      kuantiti: 1,
-      harga: 0,
-      masukTroli: false
-    });
-    nameInput.value = '';
-    saveLocal();
-  }
-
-  // Fasa 1: Tick barang nak beli di rumah
-  function toggleNakBeli(idx) {
-    items[idx].nakBeli = !items[idx].nakBeli;
-    if (!items[idx].nakBeli) {
-      items[idx].masukTroli = false;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
     }
-    saveLocal();
-  }
 
-  function deleteMasterItem(idx) {
-    if (confirm(`Padam "${items[idx].barang}" dari senarai induk?`)) {
-      items.splice(idx, 1);
-      saveLocal();
+    window.addEventListener('online', updateNetStatus);
+    window.addEventListener('offline', updateNetStatus);
+
+    function updateNetStatus() {
+      const el = document.getElementById('net-status');
+      el.innerText = navigator.onLine ? "🟢 Online (Auto-Simpan)" : "🟠 Mod Offline (Simpan di Telefon)";
     }
-  }
 
-  // Fasa 2: Ubah kuantiti & harga di pasar raya
-  function changeQty(idx, delta) {
-    const newQty = (items[idx].kuantiti || 1) + delta;
-    if (newQty >= 1) {
-      items[idx].kuantiti = newQty;
-      saveLocal();
-    }
-  }
-
-  function updatePrice(idx, val) {
-    const num = parseFloat(val);
-    items[idx].harga = isNaN(num) ? 0 : num;
-    // Automatik tanda masuk troli jika harga > 0
-    items[idx].masukTroli = items[idx].harga > 0;
-    saveLocal(false); // Jangan render semula supaya fokus input papan kekunci tidak hilang
-  }
-
-  function toggleTroli(idx) {
-    items[idx].masukTroli = !items[idx].masukTroli;
-    saveLocal();
-  }
-
-  // Reset setiap bulan baru (kekalkan nama barang, kosongkan pilihan & harga)
-  function resetMonth() {
-    if (!confirm('Reset semua pilihan dan harga untuk bulan baharu? (Senarai nama barang kekal)')) return;
-    items.forEach(item => {
-      item.nakBeli = false;
-      item.kuantiti = 1;
-      item.harga = 0;
-      item.masukTroli = false;
-    });
-    saveLocal();
-  }
-
-  function updateSummary() {
-    const selectedItems = items.filter(i => i.nakBeli);
-    let totalSpent = 0;
-
-    selectedItems.forEach(i => {
-      totalSpent += (i.kuantiti || 1) * (i.harga || 0);
-    });
-
-    const balance = budgetLimit - totalSpent;
-    const pct = Math.min((totalSpent / budgetLimit) * 100, 100);
-
-    const totalEl = document.getElementById('totalText');
-    const barEl = document.getElementById('progressBar');
-    const balEl = document.getElementById('balanceText');
-
-    totalEl.textContent = `RM ${totalSpent.toFixed(2)}`;
-    document.getElementById('countText').textContent = `Senarai Beli: ${selectedItems.length} barang`;
-    document.getElementById('badgeCount').textContent = selectedItems.length;
-    barEl.style.width = `${pct}%`;
-
-    if (balance < 0) {
-      totalEl.classList.add('over-budget');
-      barEl.classList.add('over-budget-bg');
-      balEl.innerHTML = `<strong class="over-budget">Lebih Bajet: RM ${Math.abs(balance).toFixed(2)}</strong>`;
-    } else {
-      totalEl.classList.remove('over-budget');
-      barEl.classList.remove('over-budget-bg');
-      balEl.textContent = `Baki: RM ${balance.toFixed(2)} / RM ${budgetLimit}`;
-    }
-  }
-
-  function render() {
-    const container = document.getElementById('listContainer');
-    container.innerHTML = '';
-
-    if (currentTab === 'home') {
-      if (items.length === 0) {
-        container.innerHTML = '<div class="empty-msg">Tiada barang dalam senarai induk. Tambah di atas atau tarik dari Google Sheets.</div>';
+    function ubahBajet() {
+      const input = prompt("Masukkan jumlah bajet barang dapur bulan ini (RM):", bajetBulanan);
+      if (input !== null && !isNaN(parseFloat(input))) {
+        bajetBulanan = parseFloat(input);
+        localStorage.setItem('groceryBudget', bajetBulanan);
+        renderList();
       }
-      items.forEach((item, idx) => {
-        const div = document.createElement('div');
-        div.className = 'item-card';
-        div.innerHTML = `
-          <div class="item-left">
-            <input type="checkbox" ${item.nakBeli ? 'checked' : ''} onchange="toggleNakBeli(${idx})">
+    }
+
+    async function syncData() {
+      if (!navigator.onLine) {
+        alert("Anda sedang offline. Sambung internet untuk sync dengan Google Sheets.");
+        return;
+      }
+      document.getElementById('net-status').innerText = "⏳ Sedang mengemas kini...";
+      try {
+        const res = await fetch(API_URL);
+        senaraiBarang = await res.json();
+        localStorage.setItem('groceryData', JSON.stringify(senaraiBarang));
+        renderList();
+        updateNetStatus();
+      } catch (err) {
+        alert("Gagal sync. Pastikan URL Apps Script betul.");
+      }
+    }
+
+    function renderList() {
+      const container = document.getElementById('senarai-container');
+      container.innerHTML = "";
+      let total = 0;
+      let selesai = 0;
+
+      senaraiBarang.forEach((item, idx) => {
+        const isBought = item.status === "SUDAH";
+        if (isBought) {
+          total += parseFloat(item.harga || 0);
+          selesai++;
+        }
+
+        const card = document.createElement('div');
+        card.className = `item-card ${isBought ? 'bought' : ''}`;
+        card.innerHTML = `
+          <div style="display:flex; align-items:center; gap:12px;">
+            <input type="checkbox" style="width:22px; height:22px; margin:0; accent-color:#ff4d6d;" 
+              ${isBought ? 'checked' : ''} onchange="toggleStatus(${idx})">
             <div>
-              <div class="item-name">${item.barang}</div>
-              <div class="item-cat">${item.kategori}</div>
+              <div style="font-size:0.75rem; color:#888;">${item.kategori}</div>
+              <div class="item-name" style="font-weight:700; font-size:1.05rem;">${item.nama}</div>
             </div>
           </div>
-          <button class="del-btn" onclick="deleteMasterItem(${idx})">🗑️</button>
-        `;
-        container.appendChild(div);
-      });
-    } else {
-      // Tab 2: Di Pasar Raya (Hanya papar barang yang ditanda nakBeli)
-      const toBuyIndices = items.map((item, idx) => item.nakBeli ? idx : -1).filter(idx => idx !== -1);
-
-      if (toBuyIndices.length === 0) {
-        container.innerHTML = '<div class="empty-msg">Belum ada barang dipilih.<br>Sila ke tab <b>"1. Pilih di Rumah"</b> dan tanda barang yang habis dahulu.</div>';
-      }
-
-      toBuyIndices.forEach(idx => {
-        const item = items[idx];
-        const div = document.createElement('div');
-        div.className = `item-card ${item.masukTroli ? 'in-cart' : ''}`;
-        div.innerHTML = `
-          <div class="item-left">
-            <input type="checkbox" ${item.masukTroli ? 'checked' : ''} onchange="toggleTroli(${idx})">
-            <div>
-              <div class="item-name">${item.barang}</div>
-              <div class="item-cat">${item.kategori}</div>
-            </div>
-          </div>
-          <div class="market-controls">
-            <div class="qty-box">
-              <button onclick="changeQty(${idx}, -1)">-</button>
-              <span>${item.kuantiti}</span>
-              <button onclick="changeQty(${idx}, 1)">+</button>
-            </div>
-            <div class="price-input-wrap">
-              <span>RM</span>
-              <input type="number" step="0.01" min="0" placeholder="0.00" 
-                value="${item.harga > 0 ? item.harga : ''}" 
-                oninput="updatePrice(${idx}, this.value)">
-            </div>
+          <div class="price-wrapper">
+            <span style="font-size:0.8rem; font-weight:700;">RM</span>
+            <input type="number" inputmode="decimal" step="0.01" class="price-input" 
+              value="${item.harga > 0 ? item.harga : ''}" placeholder="0.00"
+              oninput="updateHargaLive(${idx}, this.value)"
+              onchange="simpanHargaCloud(${idx})">
           </div>
         `;
-        container.appendChild(div);
+        container.appendChild(card);
       });
-    }
 
-    updateSummary();
-  }
+      const baki = bajetBulanan - total;
+      document.getElementById('jumlah-besar').innerText = total.toFixed(2);
+      document.getElementById('bajet-asal').innerText = bajetBulanan.toFixed(2);
+      document.getElementById('baki-bajet').innerText = baki.toFixed(2);
+      document.getElementById('bil-selesai').innerText = selesai;
+      document.getElementById('bil-semua').innerText = senaraiBarang.length;
 
-  // Fungsi Sync ke Google Sheets
-  async function pushToSheet() {
-    if (!navigator.onLine) return alert('Anda sedang offline. Sambung internet dahulu.');
-    if (!scriptUrl) return alert('Sila masukkan Web App URL di ikon ⚙️ dahulu.');
-
-    try {
-      const res = await fetch(scriptUrl, {
-        method: 'POST',
-        body: JSON.stringify(items)
-      });
-      const data = await res.json();
-      if (data.status === 'success') alert('Berjaya disimpan ke Google Sheets!');
-    } catch (err) {
-      alert('Ralat simpan: ' + err.message);
-    }
-  }
-
-  async function pullFromSheet() {
-    if (!navigator.onLine) return alert('Anda sedang offline.');
-    if (!scriptUrl) return alert('Sila masukkan Web App URL di ikon ⚙️ dahulu.');
-
-    try {
-      const res = await fetch(scriptUrl);
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        items = data;
-        saveLocal();
-        alert(`Berjaya tarik ${data.length} barang dari Google Sheets!`);
+      const budgetCard = document.getElementById('budget-card');
+      if (baki < 0) {
+        budgetCard.classList.add('over');
       } else {
-        alert('Google Sheets masih kosong. Sila isi kolum A (Barang) dahulu.');
+        budgetCard.classList.remove('over');
       }
-    } catch (err) {
-      alert('Ralat tarik data: ' + err.message);
     }
-  }
 
-  // Modal Tetapan
-  function openSettings() {
-    document.getElementById('budgetInput').value = budgetLimit;
-    document.getElementById('scriptUrlInput').value = scriptUrl;
-    document.getElementById('settingsModal').style.display = 'flex';
-  }
-  function closeSettings() {
-    document.getElementById('settingsModal').style.display = 'none';
-  }
-  function saveSettings() {
-    budgetLimit = parseFloat(document.getElementById('budgetInput').value) || 300;
-    scriptUrl = document.getElementById('scriptUrlInput').value.trim();
-    localStorage.setItem('grocery_budget', budgetLimit);
-    localStorage.setItem('grocery_script_url', scriptUrl);
-    closeSettings();
-    render();
-  }
+    function toggleStatus(idx) {
+      const item = senaraiBarang[idx];
+      item.status = item.status === "SUDAH" ? "BELUM" : "SUDAH";
+      simpanLokalDanCloud({ action: "update", row: item.row, status: item.status, harga: item.harga || 0 });
+    }
 
-  render();
-</script>
+    function updateHargaLive(idx, val) {
+      const item = senaraiBarang[idx];
+      const hargaBaru = parseFloat(val) || 0;
+      item.harga = hargaBaru;
+      if (hargaBaru > 0) item.status = "SUDAH";
+
+      let total = 0;
+      let selesai = 0;
+      senaraiBarang.forEach(i => {
+        if (i.status === "SUDAH") {
+          total += parseFloat(i.harga || 0);
+          selesai++;
+        }
+      });
+
+      const baki = bajetBulanan - total;
+      document.getElementById('jumlah-besar').innerText = total.toFixed(2);
+      document.getElementById('baki-bajet').innerText = baki.toFixed(2);
+      document.getElementById('bil-selesai').innerText = selesai;
+      document.getElementById('budget-card').classList.toggle('over', baki < 0);
+    }
+
+    function simpanHargaCloud(idx) {
+      const item = senaraiBarang[idx];
+      simpanLokalDanCloud({ action: "update", row: item.row, status: item.status, harga: item.harga });
+    }
+
+    function tambahBarang() {
+      const kategori = document.getElementById('new-kat').value;
+      const nama = document.getElementById('new-nama').value.trim();
+      if (!nama) return alert("Sila isi nama barang!");
+
+      senaraiBarang.push({ kategori, nama, status: "BELUM", harga: 0 });
+      document.getElementById('new-nama').value = "";
+      simpanLokalDanCloud({ action: "add", kategori, nama });
+    }
+
+    function resetBulanan() {
+      if (!confirm("Reset semua tanda dan harga untuk bulan baru? Bajet akan kembali penuh! 🌸")) return;
+      senaraiBarang.forEach(item => {
+        item.status = "BELUM";
+        item.harga = 0;
+      });
+      simpanLokalDanCloud({ action: "reset" });
+    }
+
+    function simpanLokalDanCloud(payload) {
+      localStorage.setItem('groceryData', JSON.stringify(senaraiBarang));
+      renderList();
+      if (navigator.onLine) {
+        fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+      }
+    }
+
+    function toggleCalc() {
+      const c = document.getElementById('mini-calc');
+      c.style.display = c.style.display === 'block' ? 'none' : 'block';
+    }
+    function calcIn(v) { document.getElementById('calc-display').value += v; }
+    function calcClear() { document.getElementById('calc-display').value = ''; }
+    function calcEval() {
+      try {
+        document.getElementById('calc-display').value = eval(document.getElementById('calc-display').value);
+      } catch { alert("Pengiraan tidak sah"); }
+    }
+
+    updateNetStatus();
+    if (senaraiBarang.length > 0) renderList();
+    syncData();
+  </script>
 </body>
 </html>
