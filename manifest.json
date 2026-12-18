@@ -1,0 +1,15 @@
+{
+  "name": "Senarai Barang Dapur RM300",
+  "short_name": "Barang Dapur",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
