@@ -2,10 +2,14 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Senarai Barang Dapur Boofy Fam 🛒</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#ffb7b2">
+  <meta name="theme-color" content="#ff8fa3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Boofy Fam 🛒">
+  <link rel="apple-touch-icon" href="https://flaticon.com">
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
@@ -22,16 +26,18 @@
       color: var(--text);
       margin: 0;
       padding: 15px 15px 140px 15px;
+      -webkit-tap-highlight-color: transparent;
     }
     header { text-align: center; padding: 8px 0; }
-    h1 { margin: 0; font-size: 1.5rem; color: #ff4d6d; }
+    h1 { margin: 0; font-size: 1.45rem; color: #ff4d6d; }
     .status-bar {
       font-size: 0.78rem;
       background: #ffe5ec;
       display: inline-block;
       padding: 4px 12px;
       border-radius: 20px;
-      margin-top: 5px;
+      margin-top: 6px;
+      font-weight: 700;
     }
     .budget-card {
       background: linear-gradient(135deg, #ff8fa3, #ffb3c1);
@@ -154,7 +160,7 @@
 <body>
 
   <header>
-    <h1>Senarai Barang Dapur Boofy Fam 🛒</h1>
+    <h1>🛒 Senarai Barang Dapur Boofy Fam</h1>
     <div class="status-bar" id="net-status">🟢 Online & Sedia</div>
   </header>
 
@@ -198,7 +204,7 @@
     </div>
   </details>
 
-  <div id="senarai-container">Memuatkan senarai comel anda... 🐰</div>
+  <div id="senarai-container">Memuatkan senarai Boofy Fam... 🛒</div>
 
   <div class="bottom-bar">
     <div>
@@ -211,20 +217,51 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxAOklkVu6x00tigQuvb3vlc_vs-ytnMB_YIFDQjynDqLORt9wHDUUeJrNzEkFS3VB8/exec";
+    const API_URL = "PASTE_URL_APPS_SCRIPT_ANDA_DI_SINI";
     let senaraiBarang = JSON.parse(localStorage.getItem('groceryData')) || [];
     let bajetBulanan = parseFloat(localStorage.getItem('groceryBudget')) || 500;
+    let offlineQueue = JSON.parse(localStorage.getItem('offlineQueue')) || [];
 
+    // Daftar Service Worker untuk PWA & Offline
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+          reg.update();
+        });
+      });
     }
 
-    window.addEventListener('online', updateNetStatus);
+    window.addEventListener('online', async () => {
+      updateNetStatus();
+      await processOfflineQueue();
+      syncData();
+    });
     window.addEventListener('offline', updateNetStatus);
 
     function updateNetStatus() {
       const el = document.getElementById('net-status');
-      el.innerText = navigator.onLine ? "🟢 Online (Auto-Simpan)" : "🟠 Mod Offline (Simpan di Telefon)";
+      const pending = offlineQueue.length > 0 ? ` (${offlineQueue.length} menunggu sync)` : "";
+      el.innerText = navigator.onLine 
+        ? `🟢 Online & Sedia${pending}` 
+        : `🟠 Mod Offline (Simpan di Telefon)${pending}`;
+    }
+
+    async function processOfflineQueue() {
+      if (!navigator.onLine || offlineQueue.length === 0) return;
+      document.getElementById('net-status').innerText = "⏳ Menghantar data offline ke cloud...";
+      const queueCopy = [...offlineQueue];
+      offlineQueue = [];
+      localStorage.setItem('offlineQueue', JSON.stringify(offlineQueue));
+
+      for (const payload of queueCopy) {
+        try {
+          await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        } catch (err) {
+          offlineQueue.push(payload);
+        }
+      }
+      localStorage.setItem('offlineQueue', JSON.stringify(offlineQueue));
+      updateNetStatus();
     }
 
     function ubahBajet() {
@@ -238,9 +275,10 @@
 
     async function syncData() {
       if (!navigator.onLine) {
-        alert("Anda sedang offline. Sambung internet untuk sync dengan Google Sheets.");
+        alert("Anda sedang dalam mod offline. Data disimpan selamat dalam telefon dan akan auto-sync bila ada internet.");
         return;
       }
+      await processOfflineQueue();
       document.getElementById('net-status').innerText = "⏳ Sedang mengemas kini...";
       try {
         const res = await fetch(API_URL);
@@ -249,7 +287,7 @@
         renderList();
         updateNetStatus();
       } catch (err) {
-        alert("Gagal sync. Pastikan URL Apps Script betul.");
+        updateNetStatus();
       }
     }
 
@@ -355,12 +393,21 @@
       simpanLokalDanCloud({ action: "reset" });
     }
 
-    function simpanLokalDanCloud(payload) {
+    async function simpanLokalDanCloud(payload) {
       localStorage.setItem('groceryData', JSON.stringify(senaraiBarang));
       renderList();
       if (navigator.onLine) {
-        fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        try {
+          await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        } catch (err) {
+          offlineQueue.push(payload);
+          localStorage.setItem('offlineQueue', JSON.stringify(offlineQueue));
+        }
+      } else {
+        offlineQueue.push(payload);
+        localStorage.setItem('offlineQueue', JSON.stringify(offlineQueue));
       }
+      updateNetStatus();
     }
 
     function toggleCalc() {
