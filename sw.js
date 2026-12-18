@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bakul-dapur-v2';
+const CACHE_NAME = 'boofy-fam-v3';
 const ASSETS = [
   './',
   './index.html',
