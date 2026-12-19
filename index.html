@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Boofy Fam 🛒">
-  <link rel="apple-touch-icon" href="https://flaticon.com">
+  <link rel="apple-touch-icon" href="icon.png">
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
@@ -84,6 +84,39 @@
     .btn-add { background: var(--primary); color: white; width: 100%; margin-top: 8px; }
     .calc-toggle { background: #ffd166; color: #594a4e; }
 
+    /* Bar Tapisan Kategori Melekat (Sticky) */
+    .filter-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg);
+      padding: 8px 0 10px 0;
+      margin: 0 -15px 10px -15px;
+      padding-left: 15px;
+      padding-right: 15px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter-wrapper::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      background: white;
+      color: var(--text);
+      border: 2px solid #ffe5ec;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .filter-pill.active {
+      background: #ff4d6d;
+      color: white;
+      border-color: #ff4d6d;
+      box-shadow: 0 3px 8px rgba(255, 77, 109, 0.25);
+    }
+
     .add-box, .calc-box {
       background: var(--card);
       padding: 14px;
@@ -150,6 +183,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      z-index: 60;
     }
     .total-text { font-size: 1.3rem; font-weight: 700; color: #ff4d6d; }
     #mini-calc { display: none; }
@@ -192,7 +226,7 @@
   <details class="add-box">
     <summary style="font-weight:700; cursor:pointer;">➕ Tambah Barang ke Senarai Tetap</summary>
     <div style="margin-top:10px;">
-            <select id="new-kat">
+      <select id="new-kat">
         <option value="Basah 🐟">Barang Basah 🐟</option>
         <option value="Kering 🌾">Barang Kering 🌾</option>
         <option value="Makanan Tin 🥫">Makanan Tin 🥫</option>
@@ -204,12 +238,15 @@
         <option value="Snek & Biskut 🍪">Snek & Biskut 🍪</option>
         <option value="Lain-lain 🧁">Lain-lain 🧁</option>
       </select>
-
       <input type="text" id="new-nama" placeholder="Nama barang (cth: Beras 10kg)">
       <button class="btn-add" onclick="tambahBarang()">Simpan Barang</button>
     </div>
   </details>
 
+  <!-- Bar Tapisan Kategori -->
+  <div class="filter-wrapper" id="filter-bar"></div>
+
+  <!-- Senarai Barang -->
   <div id="senarai-container">Memuatkan senarai Boofy Fam... 🛒</div>
 
   <div class="bottom-bar">
@@ -227,13 +264,11 @@
     let senaraiBarang = JSON.parse(localStorage.getItem('groceryData')) || [];
     let bajetBulanan = parseFloat(localStorage.getItem('groceryBudget')) || 500;
     let offlineQueue = JSON.parse(localStorage.getItem('offlineQueue')) || [];
+    let kategoriAktif = "SEMUA";
 
-    // Daftar Service Worker untuk PWA & Offline
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then(reg => {
-          reg.update();
-        });
+        navigator.serviceWorker.register('./sw.js').then(reg => reg.update());
       });
     }
 
@@ -297,40 +332,90 @@
       }
     }
 
+    function setKategori(kat) {
+      kategoriAktif = kat;
+      renderList();
+    }
+
+    function renderFilterBar() {
+      const filterBar = document.getElementById('filter-bar');
+      // Kumpul semua kategori unik daripada senarai barang
+      const kategoriUnik = [...new Set(senaraiBarang.map(item => item.kategori).filter(Boolean))];
+      const belumCount = senaraiBarang.filter(i => i.status !== "SUDAH").length;
+
+      let html = `
+        <button class="filter-pill ${kategoriAktif === 'SEMUA' ? 'active' : ''}" onclick="setKategori('SEMUA')">
+          Semua (${senaraiBarang.length})
+        </button>
+        <button class="filter-pill ${kategoriAktif === 'BELUM' ? 'active' : ''}" onclick="setKategori('BELUM')">
+          ⏳ Belum Beli (${belumCount})
+        </button>
+      `;
+
+      kategoriUnik.forEach(kat => {
+        const count = senaraiBarang.filter(i => i.kategori === kat).length;
+        html += `
+          <button class="filter-pill ${kategoriAktif === kat ? 'active' : ''}" onclick="setKategori('${kat}')">
+            ${kat} (${count})
+          </button>
+        `;
+      });
+
+      filterBar.innerHTML = html;
+    }
+
     function renderList() {
+      renderFilterBar();
       const container = document.getElementById('senarai-container');
       container.innerHTML = "";
       let total = 0;
       let selesai = 0;
 
-      senaraiBarang.forEach((item, idx) => {
-        const isBought = item.status === "SUDAH";
-        if (isBought) {
+      // Kira jumlah keseluruhan (semua kategori)
+      senaraiBarang.forEach(item => {
+        if (item.status === "SUDAH") {
           total += parseFloat(item.harga || 0);
           selesai++;
         }
-
-        const card = document.createElement('div');
-        card.className = `item-card ${isBought ? 'bought' : ''}`;
-        card.innerHTML = `
-          <div style="display:flex; align-items:center; gap:12px;">
-            <input type="checkbox" style="width:22px; height:22px; margin:0; accent-color:#ff4d6d;" 
-              ${isBought ? 'checked' : ''} onchange="toggleStatus(${idx})">
-            <div>
-              <div style="font-size:0.75rem; color:#888;">${item.kategori}</div>
-              <div class="item-name" style="font-weight:700; font-size:1.05rem;">${item.nama}</div>
-            </div>
-          </div>
-          <div class="price-wrapper">
-            <span style="font-size:0.8rem; font-weight:700;">RM</span>
-            <input type="number" inputmode="decimal" step="0.01" class="price-input" 
-              value="${item.harga > 0 ? item.harga : ''}" placeholder="0.00"
-              oninput="updateHargaLive(${idx}, this.value)"
-              onchange="simpanHargaCloud(${idx})">
-          </div>
-        `;
-        container.appendChild(card);
       });
+
+      // Tapis item untuk paparan sahaja
+      const senaraiDitapis = senaraiBarang.map((item, idx) => ({ ...item, originalIdx: idx }))
+        .filter(item => {
+          if (kategoriAktif === "SEMUA") return true;
+          if (kategoriAktif === "BELUM") return item.status !== "SUDAH";
+          return item.kategori === kategoriAktif;
+        });
+
+      if (senaraiDitapis.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:30px; color:#888;">Tiada barang dalam paparan ini 🎉</div>`;
+      } else {
+        senaraiDitapis.forEach(item => {
+          const isBought = item.status === "SUDAH";
+          const idx = item.originalIdx;
+
+          const card = document.createElement('div');
+          card.className = `item-card ${isBought ? 'bought' : ''}`;
+          card.innerHTML = `
+            <div style="display:flex; align-items:center; gap:12px;">
+              <input type="checkbox" style="width:22px; height:22px; margin:0; accent-color:#ff4d6d;" 
+                ${isBought ? 'checked' : ''} onchange="toggleStatus(${idx})">
+              <div>
+                <div style="font-size:0.75rem; color:#888;">${item.kategori}</div>
+                <div class="item-name" style="font-weight:700; font-size:1.05rem;">${item.nama}</div>
+              </div>
+            </div>
+            <div class="price-wrapper">
+              <span style="font-size:0.8rem; font-weight:700;">RM</span>
+              <input type="number" inputmode="decimal" step="0.01" class="price-input" 
+                value="${item.harga > 0 ? item.harga : ''}" placeholder="0.00"
+                oninput="updateHargaLive(${idx}, this.value)"
+                onchange="simpanHargaCloud(${idx})">
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
 
       const baki = bajetBulanan - total;
       document.getElementById('jumlah-besar').innerText = total.toFixed(2);
@@ -396,6 +481,7 @@
         item.status = "BELUM";
         item.harga = 0;
       });
+      kategoriAktif = "SEMUA";
       simpanLokalDanCloud({ action: "reset" });
     }
 
